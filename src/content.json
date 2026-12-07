@@ -51,6 +51,16 @@
           "mobileSrcset": "/assets/display/p-52cc1acedee8-800.webp 800w, /assets/display/p-52cc1acedee8-1200.webp 1200w"
         },
         {
+          "url": "https://static.tildacdn.com/tila3361-6661-4464-b335-346234313762/2026-10-05_08-58-05.JPG",
+          "id": "p-c9902da075ba",
+          "width": 1680,
+          "height": 1073,
+          "thumb": "/assets/thumbs/p-c9902da075ba",
+          "sha256": "2d5a69adf82a6367eb15cfa5ab8c15a40384038291b78e611a6e30892ba83859",
+          "alt": "На остановке — женщина стоит у запотевшего стекла, за которым виден силуэт сидящего человека.",
+          "mobileSrcset": "/assets/display/p-c9902da075ba-800.webp 800w, /assets/display/p-c9902da075ba-1200.webp 1200w"
+        },
+        {
           "url": "https://static.tildacdn.com/tild6433-3436-4031-a261-663464343162/1783967912000_R00037.jpg",
           "id": "p-32fa9807c26a",
           "width": 1680,
@@ -233,6 +243,16 @@
           "thumb": "/assets/thumbs/p-b6ec70892e49",
           "alt": "Двое на лестнице у светлой стены: мужчина в чёрном пальто и женщина в длинном белом пальто с бумажным пакетом в руке.",
           "mobileSrcset": "/assets/display/p-b6ec70892e49-800.webp 800w, /assets/display/p-b6ec70892e49-1200.webp 1200w"
+        },
+        {
+          "url": "https://static.tildacdn.pub/tild6635-6261-4032-b564-663665316333/1781537285000_R00024.jpg",
+          "id": "p-407780ceb4c4",
+          "width": 1680,
+          "height": 1120,
+          "thumb": "/assets/thumbs/p-407780ceb4c4",
+          "sha256": "4cd4ca8aa92dc267bff192e7ca4f895e6aebaa4992a43a2ee427fdc8e8db74da",
+          "alt": "Круги — вид сверху на сидящего у колонны человека и размытые фигуры прохожих в метро.",
+          "mobileSrcset": "/assets/display/p-407780ceb4c4-800.webp 800w, /assets/display/p-407780ceb4c4-1200.webp 1200w"
         },
         {
           "url": "https://static.tildacdn.com/tild3263-3162-4739-a133-656262623261/1781678296000_R00025.jpg",
