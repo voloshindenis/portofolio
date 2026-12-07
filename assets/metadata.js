@@ -21,8 +21,8 @@ function page(content,key,id){
  const imageAlt=photo?(photo.alt||project.name+', фото '+(index+1)):
    (cover?.alt || (preview ? 'Фотография Дениса Волошина из проекта «'+project.name+'»' : base.imageAlt));
  return {key,photo,path,url:SITE+path,image,imageAlt,
-  title:photo?project.name+' — фото '+(index+1)+' | Денис Волошин':base.title,
-  description:photo?'Фотография '+(index+1)+' из проекта «'+project.name+'» Дениса Волошина. '+base.description:base.description,
+  title:photo?(photo.seoTitle?photo.seoTitle+' — '+project.name:project.name+' — фото '+(index+1))+' | Денис Волошин':base.title,
+  description:photo?(photo.seoDescription || 'Фотография '+(index+1)+' из проекта «'+project.name+'» Дениса Волошина. '+base.description):base.description,
   heading:photo?imageAlt:(project?project.name:'Денис Волошин — уличный фотограф'),
   imageType:image.endsWith('/favicon.png')?'image/png':'image/jpeg',imageWidth:preview?800:source.width,imageHeight:preview?Math.round(source.height*800/source.width):source.height};
 }
