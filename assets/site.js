@@ -114,6 +114,7 @@ function render(){
  resetSeriesSwipes();
  if(!GALMODES.includes(S.mode))galFeedback.clear();
  if(S.mode==='mini'){
+   delete grid.dataset.deferThumbs;
    const back=$('#home');
    back.textContent='← к серии';
    back.href=PATHS[S.from];
