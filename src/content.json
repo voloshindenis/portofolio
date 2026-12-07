@@ -88,6 +88,16 @@
           "mobileSrcset": "/assets/display/p-97a5bf4508b9-800.webp 800w, /assets/display/p-97a5bf4508b9-1200.webp 1200w"
         },
         {
+          "url": "https://static.tildacdn.com/tild3233-3865-4230-a132-333963643034/1785141602000_R00041.jpg",
+          "id": "p-e603dacc07fd",
+          "width": 1680,
+          "height": 1120,
+          "thumb": "/assets/thumbs/p-e603dacc07fd",
+          "sha256": "438d1661f26e52e20c9eb5495fd3cf58b3e6d476ad9e75f6da1a06b5f6f6d2dd",
+          "alt": "Под солнцем — фигура человека между тёмными диагоналями на фоне яркого солнца и проводов.",
+          "mobileSrcset": "/assets/display/p-e603dacc07fd-800.webp 800w, /assets/display/p-e603dacc07fd-1200.webp 1200w"
+        },
+        {
           "url": "https://static.tildacdn.com/tild3334-6232-4065-b631-393435363065/1786179412000_R00044.jpg",
           "id": "p-c1f18110a2fc",
           "width": 1680,
@@ -280,6 +290,16 @@
           "thumb": "/assets/thumbs/p-e0c64af3dc1c",
           "alt": "Мужчина в костюме и женщина в цветастой блузке стоят спиной к камере перед поездом. За закрытыми дверями и окнами видны пассажиры.",
           "mobileSrcset": "/assets/display/p-e0c64af3dc1c-800.webp 800w, /assets/display/p-e0c64af3dc1c-1200.webp 1200w"
+        },
+        {
+          "url": "https://static.tildacdn.com/tila3737-3461-4039-a237-383461396533/2026-07-24_20-38-05.JPG",
+          "id": "p-9e9d8368e45e",
+          "width": 1680,
+          "height": 1120,
+          "thumb": "/assets/thumbs/p-9e9d8368e45e",
+          "sha256": "0c5125909497e29124f8b4a9e8a7bac8f457de740949002b145b076e06d35696",
+          "alt": "В дверном окне — через окно двери вагона метро виден человек на платформе. По обе стороны окна стоят пассажиры.",
+          "mobileSrcset": "/assets/display/p-9e9d8368e45e-800.webp 800w, /assets/display/p-9e9d8368e45e-1200.webp 1200w"
         },
         {
           "url": "https://static.tildacdn.com/tila3565-3434-4732-a331-666232303137/1792343701000_R00050.jpg",
