@@ -18,7 +18,14 @@ test('removal deletes only selected files, updates covers, and safely supports e
   try{
     const data=fixture();await fs.mkdir(path.join(root,'src'),{recursive:true});await fs.mkdir(path.join(root,'assets/thumbs'),{recursive:true});
     for(const [key,p] of Object.entries(data.projects))for(const x of p.data){await fs.mkdir(path.join(root,key,x.id),{recursive:true});await fs.writeFile(path.join(root,key,x.id,'index.html'),'photo');for(const size of [400,800])await fs.writeFile(path.join(root,'assets/thumbs',x.id+'-'+size+'.jpg'),'image');}
+    data.projects.vnevremeni.data[0].mobileSrcset='/assets/display/'+id+'-800.webp 800w, /assets/display/'+id+'-1200.webp 1200w';
+    const display=path.join(root,'assets','display');await fs.mkdir(display);
+    for (const width of [800,1200]) for (const photoId of [id,other]) await fs.writeFile(path.join(display,photoId+'-'+width+'.webp'),'image');
     await applyRemoval(root,prepareRemoval(input,data),data);
+    for (const width of [800,1200]) {
+      await assert.rejects(fs.access(path.join(display,id+'-'+width+'.webp')));
+      await fs.access(path.join(display,other+'-'+width+'.webp'));
+    }
     assert.equal(data.projects.vnevremeni.data.length,0);assert.equal(data.projects.vglubine.data.length,1);
     await assert.rejects(fs.access(path.join(root,'vnevremeni',id,'index.html')));
     for(const size of [400,800]){await assert.rejects(fs.access(path.join(root,'assets/thumbs',id+'-'+size+'.jpg')));await fs.access(path.join(root,'assets/thumbs',other+'-'+size+'.jpg'));}

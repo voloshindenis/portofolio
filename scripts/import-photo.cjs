@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const sharp = require('sharp');
 const {validateInput} = require('./photo-input.cjs');
 const {downloadPhoto} = require('./download-photo.cjs');
+const {mobileSrcset,prepareMobileImages,writeMobileImages} = require('./mobile-photo.cjs');
 
 async function preparePhoto(input,content,download = downloadPhoto) {
   const clean = validateInput(input,content);
@@ -28,20 +29,36 @@ async function preparePhoto(input,content,download = downloadPhoto) {
   if (clean.alt) photo.alt = clean.alt;
   const thumbnails = {};
   for (const size of [400,800]) thumbnails[size] = await sharp(bytes,options).rotate().resize({width:size}).withIccProfile('srgb').jpeg({quality:88,mozjpeg:true}).toBuffer();
-  return {existing:false,photo,project:clean.project,thumbnails};
+  photo.mobileSrcset = mobileSrcset(id,width);
+  const mobileImages = await prepareMobileImages(bytes,photo,options);
+  return {existing:false,photo,project:clean.project,thumbnails,mobileImages};
 }
 
 async function applyPhoto(root,prepared,content) {
   if (prepared.existing) return;
   const target = path.join(root,'assets','thumbs');
   await fs.mkdir(target,{recursive:true});
-  for (const size of [400,800]) await fs.writeFile(path.join(target,prepared.photo.id+'-'+size+'.jpg'),prepared.thumbnails[size],{flag:'wx'});
-  const project = content.projects[prepared.project];
-  if (!project.data.length) project.coverId = prepared.photo.id;
-  project.data.push(prepared.photo);
+  const created = [];
   const file = path.join(root,'src','content.json');
-  await fs.writeFile(file+'.tmp',JSON.stringify(content,null,2)+'\n');
-  await fs.rename(file+'.tmp',file);
+  const staged = file+'.'+crypto.randomUUID()+'.tmp';
+  const project = content.projects[prepared.project];
+  const updated = {...project,data:[...project.data,prepared.photo]};
+  if (!project.data.length) updated.coverId = prepared.photo.id;
+  const next = {...content,projects:{...content.projects,[prepared.project]:updated}};
+  try {
+    for (const size of [400,800]) {
+      const thumbnail = path.join(target,prepared.photo.id+'-'+size+'.jpg');
+      await fs.writeFile(thumbnail,prepared.thumbnails[size],{flag:'wx'});
+      created.push(thumbnail);
+    }
+    await writeMobileImages(root,prepared.mobileImages,created);
+    await fs.writeFile(staged,JSON.stringify(next,null,2)+'\n',{flag:'wx'});
+    await fs.rename(staged,file);
+  } catch (error) {
+    await Promise.allSettled([...created,staged].map(target=>fs.unlink(target)));
+    throw error;
+  }
+  content.projects[prepared.project] = updated;
 }
 
 async function main() {
@@ -54,7 +71,7 @@ async function main() {
   await fs.mkdir(path.join(root,'.photo-import'),{recursive:true});
   await fs.writeFile(path.join(root,'.photo-import','result.json'),JSON.stringify(result));
   if (process.env.GITHUB_OUTPUT) await fs.appendFile(process.env.GITHUB_OUTPUT,'photo_url='+result.url+'\nexisting='+result.existing+'\n');
-  console.log(prepared.existing ? 'Этот кадр уже есть в проекте.' : 'Фотография и две миниатюры подготовлены.');
+  console.log(prepared.existing ? 'Этот кадр уже есть в проекте.' : 'Фотография, миниатюры и мобильные варианты подготовлены.');
   console.log(result.url);
 }
 if (require.main === module) main().catch(e => {console.error(e.message);process.exitCode=1;});

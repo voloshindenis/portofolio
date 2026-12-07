@@ -10,15 +10,15 @@ const GALMODES=['main','vnevremeni','vglubine'],urls=a=>a.map(x=>x.url);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const allUrls=()=>[...new Set([...urls(vnevremeniDataFull),...urls(vglubineDataFull)])];
 // Preloads never reject: speculative neighbour loads must not produce unhandled errors.
-const load=u=>new Promise(resolve=>{
+const load=(u,srcset)=>new Promise(resolve=>{
  const image=new Image();let settled=false;
  const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);image.onload=image.onerror=null;resolve(ok)};
  const timer=setTimeout(()=>finish(false),20000);
  image.onerror=()=>finish(false);
  image.onload=async()=>{
-  try{if(image.decode)await image.decode();finish(image.naturalWidth>0)}catch(e){finish(false)}
+  try{if(image.decode)await image.decode();finish(image.naturalWidth>0&&(srcset?image.currentSrc:true))}catch(e){finish(false)}
  };
- image.src=u;
+ if(srcset){image.sizes='90vw';image.srcset=srcset}else image.src=u;
 });
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -189,7 +189,39 @@ function syncSeriesStatus(){
  $('#seriesName').textContent=p&&total?p.name:'';
  $('#seriesCount').textContent=p&&total?`${String(G.i+1).padStart(2,'0')} / ${String(total).padStart(2,'0')}`:'';
 }
-const pre=d=>{const u=G.list[(G.i+d+G.list.length)%G.list.length];u&&load(u)};
+function gallerySrcset(state,i){
+ return PROJ[state.mode]?.data[i]?.mobileSrcset;
+}
+function mobileGallerySrcset(state,i){
+ const srcset=gallerySrcset(state,i);
+ return srcset&&galMobileSource&&matchMedia(galMobileSource.media).matches?srcset:'';
+}
+const pre=d=>{
+ const i=(G.i+d+G.list.length)%G.list.length,u=G.list[i];
+ if(u&&i!==G.i)load(u,mobileGallerySrcset(G,i));
+};
+async function loadGalleryFrame(state,i,current,tryMobile=true){
+ const u=state.list[i],srcset=tryMobile?mobileGallerySrcset(state,i):'';
+ if(!u)return null;
+ if(srcset){
+  const url=await load(u,srcset);
+  if(!current())return null;
+  if(url)return {url,srcset};
+ }
+ const ok=await load(u);
+ if(!ok||!current())return null;
+ return {url:u,srcset:tryMobile&&!srcset?gallerySrcset(state,i):''};
+}
+function showGalleryFrame(state,i,frame){
+ const original=state.list[i];
+ if(frame.srcset&&galMobileSource)galMobileSource.srcset=frame.srcset;
+ gimg.src=original;
+ if(!frame.srcset)galMobileSource?.removeAttribute('srcset');
+ gimg.alt=photoAlt(original,state.mode);
+ gbg.style.backgroundImage=`url('${frame.url}')`;
+ state.i=i;
+ syncSeriesStatus();pre(1);pre(-1);
+}
 async function setGal(mode,retry=false){if(G.mode===mode&&!retry)return;
  const state=G={mode,list:mode==='main'?shuffle(allUrls()):urls(PROJ[mode].data),i:0};autoOn=mode==='main'&&!reduce;
  $('#seriesName').textContent='';$('#seriesCount').textContent='';
@@ -197,7 +229,7 @@ async function setGal(mode,retry=false){if(G.mode===mode&&!retry)return;
  try{
   const u=state.list[0];
   const current=()=>G===state&&gRequest===request&&S.mode===mode;
-  let responsive=!!(galMobileSource?.srcset&&gimg.src===u);
+  const responsive=!!(galMobileSource?.srcset&&gimg.src===u);
   let ok=false;
   if(responsive){
    let timeout;
@@ -206,30 +238,32 @@ async function setGal(mode,retry=false){if(G.mode===mode&&!retry)return;
    finally{clearTimeout(timeout)}
   }
   if(!current())return;
-  if(!ok){
-   responsive=false;
-   ok=u&&await load(u);
-   if(!current())return;
-  }
-  if(!ok){autoOn=false;galFeedback.error(()=>{if(G===state&&S.mode===mode)setGal(mode,true)});return}
-  if(!responsive){gimg.src=u;galMobileSource?.removeAttribute('srcset')}
-  gimg.alt=photoAlt(u,mode);gbg.style.backgroundImage=`url('${responsive?gimg.currentSrc:u}')`;syncSeriesStatus();pre(1);pre(-1);
+  const frame=ok?{url:gimg.currentSrc,srcset:galMobileSource.srcset}:await loadGalleryFrame(state,0,current,!responsive);
+  if(!current())return;
+  if(!frame){autoOn=false;galFeedback.error(()=>{if(G===state&&S.mode===mode)setGal(mode,true)});return}
+  showGalleryFrame(state,0,frame);
   galFeedback.clear();
  }finally{if(gRequest===request)gRequest=null}
 }
 async function galGo(d){if(gRequest||!G.list.length)return;
- const state=G,request=gRequest={},i=(state.i+d+state.list.length)%state.list.length,u=state.list[i];
+ const state=G,request=gRequest={},i=(state.i+d+state.list.length)%state.list.length;
  const current=()=>G===state&&gRequest===request&&S.mode===state.mode;
  galFeedback.begin();
  try{
-  const ok=await load(u);if(!current())return;
-  if(!ok){autoOn=false;galFeedback.error(()=>{if(G===state&&S.mode===state.mode)galGo(d)});return}
+  const frame=await loadGalleryFrame(state,i,current);if(!current())return;
+  if(!frame){autoOn=false;galFeedback.error(()=>{if(G===state&&S.mode===state.mode)galGo(d)});return}
   gimg.style.opacity=0;await sleep(150);if(!current())return;
-  gimg.src=u;galMobileSource?.removeAttribute('srcset');gimg.alt=photoAlt(u,state.mode);gbg.style.backgroundImage=`url('${u}')`;state.i=i;syncSeriesStatus();pre(1);pre(-1);
+  showGalleryFrame(state,i,frame);
   galFeedback.clear();
  }finally{if(gRequest===request){gimg.style.opacity=1;gRequest=null}}
 }
 gal.addEventListener('click',e=>{if(e.target.closest('button,.photo-feedback'))return;autoOn=false;galGo(e.clientX<innerWidth/2?-1:1)});
+gimg.addEventListener('load',()=>{
+ if(galMobileSource?.srcset&&gimg.currentSrc)gbg.style.backgroundImage=`url('${gimg.currentSrc}')`;
+});
+gimg.addEventListener('error',()=>{
+ if(!gRequest&&galMobileSource?.srcset&&gimg.currentSrc!==gimg.src)galMobileSource.removeAttribute('srcset');
+});
 function bindSeriesSwipes(element){
  let start=null,suppress=false;const pointers=new Set();
  const reset=()=>{start=null;pointers.clear();suppress=false};

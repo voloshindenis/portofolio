@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const root = path.resolve(__dirname,'..');
 const content = JSON.parse(fs.readFileSync(path.join(root,'src/content.json'),'utf8'));
 const meta = require('../assets/metadata.js');
+const {mobileSrcset} = require('./mobile-photo.cjs');
 const sitemap = fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
 let count=0;
 for(const [key,project] of Object.entries(content.projects)) {
@@ -21,6 +22,14 @@ for(const [key,project] of Object.entries(content.projects)) {
     for(const size of [400,800]) {
       const image=fs.readFileSync(path.join(root,photo.thumb+'-'+size+'.jpg'));
       assert(image.length>100 && image[0]===255 && image[1]===216);
+    }
+    if(photo.mobileSrcset) {
+      const variants=photo.mobileSrcset.split(', ');
+      assert.equal(photo.mobileSrcset,mobileSrcset(photo.id,photo.width));
+      for(const variant of variants) {
+        const image=fs.readFileSync(path.join(root,variant.split(' ')[0]));
+        assert(image.length>12 && image.toString('ascii',0,4)==='RIFF' && image.toString('ascii',8,12)==='WEBP');
+      }
     }
     count++;
   }

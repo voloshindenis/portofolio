@@ -31,6 +31,13 @@ test('import creates proper thumbnails, dimensions and stable ID',async()=>{
     await fs.mkdir(path.join(root,'src'));await applyPhoto(root,prepared,data);
     const saved=JSON.parse(await fs.readFile(path.join(root,'src/content.json')));
     assert.equal(saved.projects.vglubine.data.length,1);assert.equal(saved.projects.vnevremeni.data.length,0);
+    const photo=saved.projects.vglubine.data[0];
+    assert.equal(photo.mobileSrcset,[800,1200].map(width=>'/assets/display/'+photo.id+'-'+width+'.webp '+width+'w').join(', '));
+    for (const width of [800,1200]) {
+      const file=path.join(root,'assets','display',photo.id+'-'+width+'.webp');
+      const metadata=await sharp(await fs.readFile(file)).metadata();
+      assert.equal(metadata.format,'webp');assert.equal(metadata.width,width);assert.equal(metadata.height,width*1000/1600);
+    }
     const again=await preparePhoto(input,saved,async()=>{throw Error('Duplicate should not download');});assert.equal(again.existing,true);
     await assert.rejects(()=>preparePhoto({...input,url:'https://example.com/copy.jpg'},saved,async()=>bytes),/уже есть/);
   }finally{assert(path.resolve(root).startsWith(scratch+path.sep));await fs.rm(root,{recursive:true,force:true});}
@@ -47,4 +54,25 @@ test('invalid bytes and tiny images leave content unchanged',async()=>{
   const tiny=await sharp({create:{width:10,height:10,channels:3,background:'#fff'}}).png().toBuffer();
   await assert.rejects(()=>preparePhoto(input,data,async()=>tiny),/маленькая/);
   assert.equal(data.projects.vglubine.data.length,0);
+});
+
+test('failed WebP write rolls back files from the current import',async()=>{
+  const data=content(),bytes=await image();
+  const prepared=await preparePhoto(input,data,async()=>bytes);
+  const scratch=path.resolve(__dirname,'../.photo-import/tests');
+  await fs.mkdir(scratch,{recursive:true});
+  const root=await fs.mkdtemp(path.join(scratch,'mobile-rollback-'));
+  try{
+    await fs.mkdir(path.join(root,'src'));
+    const display=path.join(root,'assets','display');
+    await fs.mkdir(display,{recursive:true});
+    const original=path.join(display,prepared.photo.id+'-1200.webp');
+    await fs.writeFile(original,'existing file');
+    await assert.rejects(applyPhoto(root,prepared,data),{code:'EEXIST'});
+    assert.deepEqual(await fs.readdir(path.join(root,'assets','thumbs')),[]);
+    assert.deepEqual(await fs.readdir(display),[path.basename(original)]);
+    assert.equal(await fs.readFile(original,'utf8'),'existing file');
+    assert.deepEqual(await fs.readdir(path.join(root,'src')),[]);
+    assert.deepEqual(data.projects.vglubine.data,[]);
+  }finally{assert(path.resolve(root).startsWith(scratch+path.sep));await fs.rm(root,{recursive:true,force:true});}
 });

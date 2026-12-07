@@ -2,6 +2,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {seriesCover} = require('../assets/metadata.js');
+const {mobileWidths,mobilePath} = require('./mobile-photo.cjs');
 function prepareRemoval(input,content) {
   if (!['vnevremeni','vglubine'].includes(input.project) || !content.projects[input.project]) throw Error('Выберите проект.');
   if (!/^p-[a-f0-9]{12}$/.test(input.photoId || '')) throw Error('Некорректный идентификатор кадра.');
@@ -36,6 +37,11 @@ async function applyRemoval(root,prepared,content) {
   if(!route.startsWith(path.resolve(root)+path.sep))throw Error('Недопустимый путь.');
   await fs.rmdir(route).catch(e=>{if(!['ENOENT','ENOTEMPTY'].includes(e.code))throw e;});
   if(!remaining.some(p=>p.thumb===prepared.photo.thumb))for(const size of [400,800])await removeFile(['assets','thumbs',prepared.id+'-'+size+'.jpg']);
+  if(prepared.photo.mobileSrcset && !remaining.some(p=>p.id===prepared.id)) {
+    for(const width of mobileWidths(prepared.photo.width)) {
+      await removeFile([mobilePath(prepared.id,width).slice(1)]);
+    }
+  }
   const file=path.join(root,'src','content.json');
   await fs.writeFile(file+'.tmp',JSON.stringify(content,null,2)+'\n');await fs.rename(file+'.tmp',file);
 }
