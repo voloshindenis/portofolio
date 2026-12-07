@@ -15,7 +15,12 @@ function writePage(key,id){
  const p=content.projects[key],seo=meta.page(content,key,id);
  const first=seo.photo||(p?p.data[0]:Object.values(content.projects).flatMap(x=>x.data)[0])||{url:'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='};
  const description=p?`<h2 class="mt">${esc(p.name.toUpperCase())}</h2><div class="tx"><p>${esc(p.text)}</p></div><div class="row"><span class="it">${esc(p.loc)}</span><a class="lnk" href="/${key}/#mini" data-act="mini" data-v="${key}">перейти в галерею →</a></div>`:content.info;
- const slots={MODE:key,PAGE_TITLE:esc(seo.heading),FIRST_PHOTO:esc(first.url),FIRST_ALT:esc(first.alt || (seo.photo?seo.imageAlt:(p?p.name:'Вне времени')+', фото 1')),GRID_PROJECT:p?key:'',GRID:p?grid(key):Object.keys(content.projects).map(grid).join(''),NAV:nav(false),BURGER_NAV:nav(true),DESCRIPTION:description,PROJECT_PATH:p?'/'+key+'/':'/',LIGHTBOX_IMAGE:seo.photo?`src="${esc(seo.photo.url)}" alt="${esc(seo.imageAlt)}"`:'alt=""'};
+ const firstAlt=esc(first.alt || (seo.photo?seo.imageAlt:(p?p.name:'Вне времени')+', фото 1'));
+ const image=`<img id="gimg" src="${esc(first.url)}" alt="${firstAlt}" fetchpriority="high">`;
+ const firstImage=!id&&first.mobileSrcset&&p
+  ? `<picture class="gal-picture"><source id="galMobileSource" type="image/webp" media="(max-width:767px)" srcset="${esc(first.mobileSrcset)}" sizes="90vw">${image}</picture>`
+  : image;
+ const slots={MODE:key,PAGE_TITLE:esc(seo.heading),FIRST_IMAGE:firstImage,GRID_PROJECT:p?key:'',GRID:p?grid(key):Object.keys(content.projects).map(grid).join(''),NAV:nav(false),BURGER_NAV:nav(true),DESCRIPTION:description,PROJECT_PATH:p?'/'+key+'/':'/',LIGHTBOX_IMAGE:seo.photo?`src="${esc(seo.photo.url)}" alt="${esc(seo.imageAlt)}"`:'alt=""'};
  let html=template.replace(/\{\{([A-Z_]+)\}\}/g,(_,name)=>{if(!(name in slots))throw Error('Unknown placeholder '+name);return slots[name];});
  html=html.replace(/(src|href)="\/assets\/(content\.js|metadata\.js|site\.js|site\.css)(?:\?[^"]*)?"/g,(_,attr,name)=>`${attr}="/assets/${name}?v=${versions[name]}"`);
  html=html.replace(/<title>[^<]+<\/title>/,()=>`<title>${esc(seo.title)}</title>`).replace(/(<link id="canonical" rel="canonical" href=")[^"]+"/,(_,a)=>a+seo.url+'"');

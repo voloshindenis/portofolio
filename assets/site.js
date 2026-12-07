@@ -183,7 +183,7 @@ function createPhotoFeedback(container,focusTarget){
 }
 const galFeedback=createPhotoFeedback(gal,()=>PROJ[S.mode]?$('#gridBtn'):$('#logo'));
 const lbFeedback=createPhotoFeedback($('#lb'),()=>$('#lb'));
-const gimg=$('#gimg'),gbg=$('#gbg');let G={mode:null,list:[],i:0},gRequest=null,autoOn=!reduce;
+const gimg=$('#gimg'),gbg=$('#gbg'),galMobileSource=$('#galMobileSource');let G={mode:null,list:[],i:0},gRequest=null,autoOn=!reduce;
 function syncSeriesStatus(){
  const p=PROJ[G.mode],total=G.list.length;
  $('#seriesName').textContent=p&&total?p.name:'';
@@ -196,10 +196,24 @@ async function setGal(mode,retry=false){if(G.mode===mode&&!retry)return;
  const request=gRequest={};gimg.style.opacity=1;galFeedback.begin();
  try{
   const u=state.list[0];
-  const ok=u&&await load(u);
-  if(G!==state||gRequest!==request||S.mode!==mode)return;
+  const current=()=>G===state&&gRequest===request&&S.mode===mode;
+  let responsive=!!(galMobileSource?.srcset&&gimg.src===u);
+  let ok=false;
+  if(responsive){
+   let timeout;
+   const timedOut=new Promise(resolve=>{timeout=setTimeout(()=>resolve(false),20000)});
+   try{ok=await Promise.race([gimg.decode().then(()=>true,()=>false),timedOut])}
+   finally{clearTimeout(timeout)}
+  }
+  if(!current())return;
+  if(!ok){
+   responsive=false;
+   ok=u&&await load(u);
+   if(!current())return;
+  }
   if(!ok){autoOn=false;galFeedback.error(()=>{if(G===state&&S.mode===mode)setGal(mode,true)});return}
-  gimg.src=u;gimg.alt=photoAlt(u,mode);gbg.style.backgroundImage=`url('${u}')`;syncSeriesStatus();pre(1);pre(-1);
+  if(!responsive){gimg.src=u;galMobileSource?.removeAttribute('srcset')}
+  gimg.alt=photoAlt(u,mode);gbg.style.backgroundImage=`url('${responsive?gimg.currentSrc:u}')`;syncSeriesStatus();pre(1);pre(-1);
   galFeedback.clear();
  }finally{if(gRequest===request)gRequest=null}
 }
@@ -211,7 +225,7 @@ async function galGo(d){if(gRequest||!G.list.length)return;
   const ok=await load(u);if(!current())return;
   if(!ok){autoOn=false;galFeedback.error(()=>{if(G===state&&S.mode===state.mode)galGo(d)});return}
   gimg.style.opacity=0;await sleep(150);if(!current())return;
-  gimg.src=u;gimg.alt=photoAlt(u,state.mode);gbg.style.backgroundImage=`url('${u}')`;state.i=i;syncSeriesStatus();pre(1);pre(-1);
+  gimg.src=u;galMobileSource?.removeAttribute('srcset');gimg.alt=photoAlt(u,state.mode);gbg.style.backgroundImage=`url('${u}')`;state.i=i;syncSeriesStatus();pre(1);pre(-1);
   galFeedback.clear();
  }finally{if(gRequest===request){gimg.style.opacity=1;gRequest=null}}
 }
